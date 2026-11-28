@@ -1,3 +1,11 @@
+
+阿杰·库马尔·达什与吉特哈布代码助手合作开发了此设计，仍需进一步研究。
+AJAY DASH 
+🎸 ✈️ ❤️ 😴 😴
+
+<img src="docs/figures/china_flag.svg" alt="Flag of China" width="96" height="96">
+
+
 # **Design Prepared for Release to JP and Team**
 
 # 5-Stage Pipelined ARM Processor in Verilog HDL
@@ -677,10 +685,4 @@ ARMv4T-compatible instruction subset.
 - **I/O pins**: 2 of 100 (2.00%).
 
 ---
-
-阿杰·库马尔·达什与吉特哈布代码助手合作开发了此设计，仍需进一步研究。
-
-🎸 ✈️ ❤️ 😴 😴
-
-<img src="docs/figures/china_flag.svg" alt="Flag of China" width="96" height="96">
 
