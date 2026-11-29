@@ -71,8 +71,32 @@ Xcelium installation. Simulator switches and GUI behavior can vary by release;
 consult the installed Cadence documentation. These commands are reference
 guidance only and have not been verified with Xcelium.
 
+---
 
+### Additional Info: UART Baud Rate & USB-to-PC Output
 
+#### 1. UART Baud Rate (`8-N-1`)
+In `rtl/uart_mmio.v`, the serial baud rate is determined by `Baud Rate = f_clk / CLKS_PER_BIT`:
+- **RTL Default (`CLKS_PER_BIT = 868`)**:
+  - At **100 MHz** clock: `100,000,000 / 868 ≈ 115,207` → **115200 baud**
+  - At **50 MHz** clock (matching the `20.000 ns` period in `sim/arm_core_50mhz.xdc`): `50,000,000 / 868 ≈ 57,604` → **57600 baud** *(or set `CLKS_PER_BIT = 434` for **115200 baud** at 50 MHz)*
+- **Simulation Override (`tb/tb_uart_c.v`)**: `CLKS_PER_BIT = 16` at 100 MHz (`10 ns` period) = **6.25 Mbaud** (used only to keep simulation fast).
+
+#### 2. Reading UART TX on a PC via USB
+Yes, a PC can receive the UART TX output via a **USB-to-UART bridge** (appearing as a COM port on Windows or `/dev/ttyUSB*` on Linux) using either of these two methods:
+- <u>**Method 1 — Onboard USB-UART Bridge:**</u> Most Xilinx FPGA boards (such as Nexys A7, Arty, Basys 3, or Zynq-7000 boards with PL-wired UART) include an onboard FTDI/CP2102 USB-to-UART chip. Route `uart_mmio.tx` to the board's USB-UART pin in your `.xdc` file, connect the USB cable, and open a serial terminal (PuTTY, Tera Term, etc.) at **115200 baud, 8-N-1** (or **57600** if running at 50 MHz with `CLKS_PER_BIT = 868`).
+- <u>**Method 2 — External 3.3V USB-to-TTL Adapter:**</u> Connect a 3.3V USB-to-TTL UART dongle's **RXD** pin to the FPGA PL pin assigned to `uart_mmio.tx` (plus **GND** to board ground).
+
+#### 3. Using an AMD/Xilinx Kria KV260 Board
+If **Kria KV260** (Zynq UltraScale+ MPSoC) is used:
+- **Method 1 (Onboard USB-UART `J4`) will NOT work directly** with `uart_mmio.tx` in the PL, because the KV260's onboard FTDI USB-UART (`J4`) is hardwired to the **Processing System (PS) MIO pins (`MIO 36/37`)** rather than PL pins (it would require routing PL → PS via EMIO/AXI and forwarding in PS software).
+- **Method 2 (External 3.3V USB-to-TTL Adapter) WILL work directly**: map `uart_mmio.tx` in `.xdc` (`LVCMOS33`) to any PL pin on the KV260's 12-pin 3.3V **PMOD connector (`J2`)** (for example, PMOD Pin 1 = `H12`) and connect your USB-to-TTL adapter's **RXD** and **GND** to it.
+
+> **Note:** Currently `uart_mmio` is only wired in `tb/tb_uart_c.v`, not in `rtl/arm_wrapper.v`. To run on an FPGA, you will need a top-level wrapper connecting `arm_core`, instruction ROM/BRAM, data memory, and `uart_mmio` (with `tx`, `clk`, and `rst` mapped in `.xdc`).
+
+---
+
+<img src="docs/figures/marilyn.png" alt="Marilyn" width="160">
 
 # 5-Stage Pipelined ARM Processor in Verilog HDL
 ### Hardware Implementation with Dynamic Forwarding, Hazard Detection, and Multi-Cycle SRAM Controller
