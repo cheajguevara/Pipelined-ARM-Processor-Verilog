@@ -3,7 +3,7 @@
 AJAY DASH 
 🎸 ✈️ ❤️ 😴 😴
 
-<img src="docs/figures/china_flag.svg" alt="Flag of China" width="96" height="96">
+<img src="docs/figures/china_flag_waving.gif" alt="Flag of China" width="120">
 
 ---
 # **Design Prepared for Release to JP and Team**
@@ -97,7 +97,7 @@ If **Kria KV260** (Zynq UltraScale+ MPSoC) is used:
 ---
 
 <img src="docs/figures/marilyn.png" alt="Marilyn" width="160">
-<img src="docs/figures/git_clone_now.gif" alt="git clone now !!" width="360">
+<img src="docs/figures/git_clone_now.gif" alt="GIT CLONE NOW !!" width="420">
 
 # 5-Stage Pipelined ARM Processor in Verilog HDL
 ### Hardware Implementation with Dynamic Forwarding, Hazard Detection, and Multi-Cycle SRAM Controller
