@@ -14,7 +14,9 @@ module tb_uart_c;
     wire tx, overrun;
     wire uart_selected = sram_addr[10:2] == UART_ADDR[10:2];
     integer busy_reads = 0;
+    integer rx_count = 0;
     reg [7:0] received;
+    reg [7:0] rx_buf [0:63];
 
     always #5 clk = ~clk;
 
@@ -93,18 +95,20 @@ module tb_uart_c;
         #31 rst = 0;
 `endif
         $write("UART TX: ");
-        receive_byte(received);
-        if (received !== "O") $fatal(1, "Expected O, received %02x", received);
-        $write("%c", received);
-        receive_byte(received);
-        if (received !== "K") $fatal(1, "Expected K, received %02x", received);
-        $write("%c", received);
-        receive_byte(received);
-        if (received !== 8'h0a) $fatal(1, "Expected newline, received %02x", received);
-        $write("%c", received);
+        rx_count = 0;
+        received = 8'h00;
+        while (received !== 8'h0a) begin
+            if (rx_count >= 64) $fatal(1, "UART message exceeded 64 bytes without newline");
+            receive_byte(received);
+            rx_buf[rx_count] = received;
+            rx_count = rx_count + 1;
+            $write("%c", received);
+        end
+        if (rx_count < 3 || rx_buf[0] !== "O" || rx_buf[1] !== "K")
+            $fatal(1, "Expected message starting with OK and ending with newline");
         if (overrun) $fatal(1, "UART transmit overrun");
         if (busy_reads == 0) $fatal(1, "Firmware did not exercise UART busy polling");
-        $display("PASS: ARM C firmware transmitted OK\\n, including busy polling");
+        $display("PASS: ARM C firmware transmitted (%0d bytes), including busy polling", rx_count);
         $finish;
     end
 

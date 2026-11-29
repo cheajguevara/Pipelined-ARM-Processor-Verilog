@@ -1,0 +1,32 @@
+#-----------------------------------------------------------
+# xsim v2025.1 (64-bit)
+# SW Build 6140274 on Thu May 22 00:12:29 MDT 2025
+# IP Build 6138677 on Thu May 22 03:10:11 MDT 2025
+# SharedData Build 6139179 on Tue May 20 17:58:58 MDT 2025
+# Start of session at: Sun Nov 29 08:59:24 2026
+# Process ID         : 24936
+# Current directory  : F:/ARM_EXP/Pipelined-ARM-Processor-Verilog/sim/build/post_synth
+# Command line       : xsim.exe -log uart_post.log -mode tcl -source {xsim.dir/uart_post/xsim_script.tcl}
+# Log file           : F:/ARM_EXP/Pipelined-ARM-Processor-Verilog/sim/build/post_synth/uart_post.log
+# Journal file       : F:/ARM_EXP/Pipelined-ARM-Processor-Verilog/sim/build/post_synth\xsim.jou
+# Running On         : Ajays-Workstation
+# Platform           : Windows Server 2016 or Windows 10
+# Operating System   : 22631
+# Processor Detail   : AMD Ryzen 5 3600 6-Core Processor              
+# CPU Frequency      : 3593 MHz
+# CPU Physical cores : 6
+# CPU Logical cores  : 12
+# Host memory        : 51485 MB
+# Swap memory        : 3221 MB
+# Total Virtual      : 54706 MB
+# Available Virtual  : 40541 MB
+#-----------------------------------------------------------
+source xsim.dir/uart_post/xsim_script.tcl
+# xsim {uart_post} -autoloadwcfg -runall
+Time resolution is 1 ps
+run -all
+UART TX: OK DA!
+PASS: ARM C firmware transmitted (7 bytes), including busy polling
+$finish called at time : 12185 ns : File "F:/ARM_EXP/Pipelined-ARM-Processor-Verilog/tb/tb_uart_c.v" Line 112
+exit
+INFO: [Common 17-206] Exiting xsim at Sun Nov 29 08:59:26 2026...

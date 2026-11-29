@@ -1,0 +1,92 @@
+// Pre Sim Vivado / Windows PowerShell script to build firmware and run pre-synthesis simulation
+
+
+$ErrorActionPreference = 'Stop'
+$root      = 'F:\ARM_EXP\Pipelined-ARM-Processor-Verilog'
+$arm       = 'C:\Keil_v5\ARM\ARMCC\bin'
+$vivadoBin = 'C:\Xilinx\2025.1\Vivado\bin'
+$build     = Join-Path $root 'sim\build\uart'
+$preSim    = Join-Path $root 'sim\build\pre_synth'
+New-Item -ItemType Directory -Force $build, $preSim | Out-Null
+
+# Build firmware with Keil ARMCC and generate uart_program.hex
+Push-Location $build
+& "$arm\armcc.exe" --cpu 4T --arm -O2 -c (Join-Path $root 'sim\firmware\uart.c') -o uart.o
+& "$arm\armlink.exe" --scatter (Join-Path $root 'sim\firmware\uart.sct') --entry uart_start --map --list uart.map uart.o -o uart.axf
+& "$arm\fromelf.exe" --bin --output uart.bin uart.axf
+python -c "from pathlib import Path; le='little'; img=Path('uart.bin').read_bytes(); Path('uart_program.hex').write_text('\n'.join(f'{int.from_bytes(img[i:i+4], le):032b}' for i in range(0, len(img), 4))+'\n')"
+Pop-Location
+
+# Copy hex and run Vivado XSim pre-synthesis simulation
+Copy-Item (Join-Path $build 'uart_program.hex') (Join-Path $preSim 'uart_program.hex') -Force
+$rtlFiles = Get-ChildItem (Join-Path $root 'rtl\*.v') | ForEach-Object { $_.FullName }
+$tbFiles  = @((Join-Path $root 'tb\instruction_memory.v'), (Join-Path $root 'tb\tb_uart_c.v'))
+
+Push-Location $preSim
+& (Join-Path $vivadoBin 'xvlog.bat') @($rtlFiles + $tbFiles)
+& (Join-Path $vivadoBin 'xelab.bat') work.tb_uart_c -s uart_pre
+& (Join-Path $vivadoBin 'xsim.bat') uart_pre -runall -log uart_pre.log
+Pop-Location
+
+
+
+// Post Synth Sim (IRQ)  Vivado / Windows PowerShell script to build firmware and run post-synthesis simulation
+
+
+$ErrorActionPreference = 'Stop'
+$root      = 'F:\ARM_EXP\Pipelined-ARM-Processor-Verilog'
+$vivadoBin = 'C:\Xilinx\2025.1\Vivado\bin'
+$arm       = 'C:\Keil_v5\ARM\ARMCC\bin'
+$synthDir  = Join-Path $root 'sim\build\synth'
+$uartDir   = Join-Path $root 'sim\build\uart'
+$postSim   = Join-Path $root 'sim\build\post_synth'
+
+New-Item -ItemType Directory -Force $synthDir, $uartDir, $postSim | Out-Null
+
+# 1. Synthesize arm_core and export post-synthesis functional netlist
+Push-Location $synthDir
+& (Join-Path $vivadoBin 'vivado.bat') -mode batch -notrace -source (Join-Path $root 'sim\run_synth.tcl') -log vivado.log -journal vivado.jou
+& (Join-Path $vivadoBin 'vivado.bat') -mode batch -notrace -source (Join-Path $root 'sim\write_post_synth.tcl') -log netlist_export.log -journal netlist_export.jou
+Pop-Location
+
+# 2. Build UART C firmware and generate uart_program.hex
+Push-Location $uartDir
+& "$arm\armcc.exe" --cpu 4T --arm -O2 -c (Join-Path $root 'sim\firmware\uart.c') -o uart.o
+& "$arm\armlink.exe" --scatter (Join-Path $root 'sim\firmware\uart.sct') --entry uart_start --map --list uart.map uart.o -o uart.axf
+& "$arm\fromelf.exe" --bin --output uart.bin uart.axf
+python -c "from pathlib import Path; le='little'; img=Path('uart.bin').read_bytes(); Path('uart_program.hex').write_text('\n'.join(f'{int.from_bytes(img[i:i+4], le):032b}' for i in range(0, len(img), 4))+'\n')"
+Pop-Location
+
+# 3. Copy uart_program.hex and compile post-synthesis netlist + testbenches
+Copy-Item (Join-Path $uartDir 'uart_program.hex') (Join-Path $postSim 'uart_program.hex') -Force
+
+Push-Location $postSim
+& (Join-Path $vivadoBin 'xvlog.bat') -d POST_SYNTH `
+    (Join-Path $synthDir 'arm_core_funcsim.v') `
+    (Join-Path $root 'rtl\sram_model.v') `
+    (Join-Path $root 'rtl\uart_mmio.v') `
+    (Join-Path $root 'rtl\irq_controller.v') `
+    (Join-Path $root 'tb\instruction_memory.v') `
+    (Join-Path $root 'tb\tb_uart_c.v') `
+    (Join-Path $root 'tb\tb_irq_post_synth.v')
+
+# 4. Run UART post-synthesis simulation
+& (Join-Path $vivadoBin 'xelab.bat') work.tb_uart_c work.glbl -L unisims_ver -s uart_post
+& (Join-Path $vivadoBin 'xsim.bat') uart_post -runall -log uart_post.log
+
+# 5. Run IRQ post-synthesis simulation (with forwarding)
+& (Join-Path $vivadoBin 'xelab.bat') work.tb_irq_post_synth_forwarding work.glbl -L unisims_ver -s irq_forwarding
+& (Join-Path $vivadoBin 'xsim.bat') irq_forwarding -runall -log irq_forwarding.log
+
+# 6. Run IRQ post-synthesis simulation (without forwarding)
+& (Join-Path $vivadoBin 'xelab.bat') work.tb_irq_post_synth_no_forwarding work.glbl -L unisims_ver -s irq_no_forwarding
+& (Join-Path $vivadoBin 'xsim.bat') irq_no_forwarding -runall -log irq_no_forwarding.log
+Pop-Location
+
+
+
+// Post Synth Sim (UART)  Vivado / Windows PowerShell script to build firmware and run post-synthesis simulation
+
+
+
+
