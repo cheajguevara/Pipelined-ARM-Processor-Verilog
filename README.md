@@ -5,8 +5,74 @@ AJAY DASH
 
 <img src="docs/figures/china_flag.svg" alt="Flag of China" width="96" height="96">
 
-
+---
 # **Design Prepared for Release to JP and Team**
+
+## Linux/WSL Simulation Guidelines
+
+The commands below are suggested workflows; they have not been run as part of
+this documentation update. Run them from the repository's `sim` directory so
+the testbench can find `program.hex`.
+
+### Verilator
+
+On Debian or Ubuntu, install Verilator and its build dependencies:
+
+```sh
+sudo apt update
+sudo apt install verilator make g++
+```
+
+Build and run the existing `tb_arm` testbench:
+
+```sh
+cd /path/to/Pipelined-ARM-Processor-Verilog/sim
+mkdir -p build/verilator
+RTL="../rtl/adder.v ../rtl/pc.v ../rtl/mux2to1.v ../rtl/mux2to1_4.v ../rtl/mux2to1_9.v ../rtl/mux3to1_32.v ../rtl/alu.v ../rtl/condition_check.v ../rtl/status_register.v ../rtl/register_file.v ../rtl/val2_generator.v ../rtl/controller.v ../rtl/hazard_unit.v ../rtl/forwarding_unit.v ../rtl/if_id_reg.v ../rtl/id_ex_reg.v ../rtl/ex_mem_reg.v ../rtl/mem_wb_reg.v ../rtl/if_stage.v ../rtl/id_stage.v ../rtl/ex_stage.v ../rtl/sram_controller.v ../rtl/sram_model.v ../rtl/arm_core.v"
+verilator --binary --timing --top-module tb_arm -Wno-fatal \
+  --Mdir build/verilator $RTL ../tb/instruction_memory.v ../tb/tb_arm.v
+./build/verilator/Vtb_arm
+```
+
+`--timing` is needed for the testbench's clock and delays. Existing RTL may
+produce Verilator warnings; `-Wno-fatal` lets the build continue while still
+printing them. This is a functional RTL simulation, not a timing-accurate
+FPGA simulation.
+
+### GTKWave
+
+GTKWave can open VCD or FST waveform files, but `tb_arm` does not currently
+write one. The commands above therefore print the testbench results but do
+not produce a waveform. To view waves, use a testbench that writes a VCD/FST
+file (for example with `$dumpfile` and `$dumpvars`) or an existing waveform:
+
+```sh
+gtkwave path/to/waveform.vcd
+```
+
+In WSL, GTKWave's window requires a working graphical display (such as WSLg).
+Alternatively, open a VCD/FST file from Windows with a Windows GTKWave
+installation.
+
+### Cadence Xcelium
+
+If Cadence Xcelium is installed and licensed on Linux, this is a suggested
+batch-mode invocation using the same testbench and source list:
+
+```sh
+cd /path/to/Pipelined-ARM-Processor-Verilog/sim
+RTL="../rtl/adder.v ../rtl/pc.v ../rtl/mux2to1.v ../rtl/mux2to1_4.v ../rtl/mux2to1_9.v ../rtl/mux3to1_32.v ../rtl/alu.v ../rtl/condition_check.v ../rtl/status_register.v ../rtl/register_file.v ../rtl/val2_generator.v ../rtl/controller.v ../rtl/hazard_unit.v ../rtl/forwarding_unit.v ../rtl/if_id_reg.v ../rtl/id_ex_reg.v ../rtl/ex_mem_reg.v ../rtl/mem_wb_reg.v ../rtl/if_stage.v ../rtl/id_stage.v ../rtl/ex_stage.v ../rtl/sram_controller.v ../rtl/sram_model.v ../rtl/arm_core.v"
+xrun -64bit -access +rwc -top tb_arm $RTL \
+  ../tb/instruction_memory.v ../tb/tb_arm.v
+```
+
+For interactive debug, add `-gui` to launch SimVision, if available in your
+Xcelium installation. Simulator switches and GUI behavior can vary by release;
+consult the installed Cadence documentation. These commands are reference
+guidance only and have not been verified with Xcelium.
+
+
+
 
 # 5-Stage Pipelined ARM Processor in Verilog HDL
 ### Hardware Implementation with Dynamic Forwarding, Hazard Detection, and Multi-Cycle SRAM Controller
@@ -406,10 +472,10 @@ Pipelined-ARM-Processor-Verilog/
 ├── docs/                        # Architectural documentation and reports
 │   ├── figures/                 # 34 high-resolution schematics, waveforms, and FPGA charts
 │   ├── IEEE_Report.tex          # Academic paper in IEEEtran conference format
-│   └── CA_Lab_Report_Persian.pdf# Archival laboratory technical report (Persian)
+│   └── CA_Lab_Report_English.pdf# Archival laboratory technical report (English)
 ├── .gitignore                   # Vivado and ModelSim build artifact exclusions
 ├── LICENSE                      # MIT Open-Source License
-└── README.md                    # Bilingual comprehensive documentation
+└── README.md                    # Comprehensive English documentation
 ```
 
 ---

@@ -1,9 +1,6 @@
 //=============================================================================
 // File Name:    register_file.v
 // Design:       5-Stage Pipelined ARM Processor (ARMv4T Subset)
-// Author:       Alireza Najafi Motiei (ID: 810100224)
-// Affiliation:  Department of Electrical and Computer Engineering, University of Tehran
-// Course:       Computer Architecture Laboratory (Dr. Saeed Safari)
 // Description:  16 x 32-bit Banked Register File with negative-edge write and dual read ports.
 //=============================================================================
 `timescale 1ns / 1ps

@@ -1,9 +1,6 @@
 //=============================================================================
 // File Name:    sram_model.v
 // Design:       5-Stage Pipelined ARM Processor (ARMv4T Subset)
-// Author:       Alireza Najafi Motiei (ID: 810100224)
-// Affiliation:  Department of Electrical and Computer Engineering, University of Tehran
-// Course:       Computer Architecture Laboratory (Dr. Saeed Safari)
 // Description:  Behavioral 2048 x 8-bit SRAM with synchronous 1-cycle read latency.
 //=============================================================================
 `timescale 1ns / 1ps

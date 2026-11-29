@@ -1,9 +1,6 @@
 //=============================================================================
 // File Name:    ex_mem_reg.v
 // Design:       5-Stage Pipelined ARM Processor (ARMv4T Subset)
-// Author:       Alireza Najafi Motiei (ID: 810100224)
-// Affiliation:  Department of Electrical and Computer Engineering, University of Tehran
-// Course:       Computer Architecture Laboratory (Dr. Saeed Safari)
 // Description:  EX/MEM Pipeline Register carrying execution results and memory store data.
 //=============================================================================
 `timescale 1ns / 1ps

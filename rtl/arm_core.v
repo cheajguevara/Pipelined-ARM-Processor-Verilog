@@ -1,9 +1,6 @@
 //=============================================================================
 // File Name:    arm_core.v
 // Design:       5-Stage Pipelined ARM Processor (ARMv4T Subset)
-// Author:       Alireza Najafi Motiei (ID: 810100224)
-// Affiliation:  Department of Electrical and Computer Engineering, University of Tehran
-// Course:       Computer Architecture Laboratory (Dr. Saeed Safari)
 // Description:  Top-level 5-Stage Pipelined ARM Core integrating Forwarding, Hazard, and SRAM.
 //=============================================================================
 `timescale 1ns / 1ps

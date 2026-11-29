@@ -1,9 +1,6 @@
 //=============================================================================
 // File Name:    tb_sram.v
 // Design:       SRAM Controller Standalone FSM Verification
-// Author:       Alireza Najafi Motiei (ID: 810100224)
-// Affiliation:  Department of Electrical and Computer Engineering, University of Tehran
-// Course:       Computer Architecture Laboratory (Dr. Saeed Safari)
 //=============================================================================
 `timescale 1ns / 1ps
 

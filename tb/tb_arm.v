@@ -1,9 +1,6 @@
 //=============================================================================
 // File Name:    tb_arm.v
 // Design:       5-Stage Pipelined ARM Processor (ARMv4T Subset)
-// Author:       Alireza Najafi Motiei (ID: 810100224)
-// Affiliation:  Department of Electrical and Computer Engineering, University of Tehran
-// Course:       Computer Architecture Laboratory (Dr. Saeed Safari)
 // Description:  Self-checking verification testbench monitoring CPI, cycle count, and registers.
 //=============================================================================
 `timescale 1ns / 1ps
@@ -70,8 +67,6 @@ module tb_arm;
     initial begin
         $display("==================================================================");
         $display("  ARM Processor Testbench: 5-Stage Pipeline Verification");
-        $display("  Author: Alireza Najafi Motiei (ID: 810100224)");
-        $display("  Affiliation: University of Tehran");
         $display("==================================================================");
 
         clk = 0;
