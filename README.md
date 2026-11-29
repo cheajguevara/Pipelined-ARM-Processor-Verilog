@@ -97,6 +97,7 @@ If **Kria KV260** (Zynq UltraScale+ MPSoC) is used:
 ---
 
 <img src="docs/figures/marilyn.png" alt="Marilyn" width="160">
+<img src="docs/figures/git_clone_now.gif" alt="git clone now !!" width="360">
 
 # 5-Stage Pipelined ARM Processor in Verilog HDL
 ### Hardware Implementation with Dynamic Forwarding, Hazard Detection, and Multi-Cycle SRAM Controller
