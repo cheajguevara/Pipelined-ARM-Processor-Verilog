@@ -1,0 +1,9 @@
+LR_IROM1 0x00000000 0x0000E000 {
+    ER_IROM1 0x00000000 0x0000E000 {
+        startup.o (RESET, +First)
+        * (+RO)
+    }
+    RW_IRAM1 +0 0x0000E000 {
+        * (+RW +ZI)
+    }
+}

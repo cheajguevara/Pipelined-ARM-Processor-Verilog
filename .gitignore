@@ -1,11 +1,11 @@
 # Generated simulation and firmware build products
-/sim/build/
+**/sim/build/
 obj_dir/
 *.vcd
 *.fst
 
 # ModelSim / Questa
-/sim/modelsim.ini
+modelsim.ini
 work/
 transcript
 vsim.wlf

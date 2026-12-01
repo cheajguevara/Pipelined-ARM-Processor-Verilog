@@ -1,0 +1,216 @@
+================================================================================
+Vivado CLI Simulation Guide: Pre-Synthesis (RTL) and Post-Synthesis (Functional)
+Project: 5-Stage Pipelined ARM Processor (Pipelined-ARM-Processor-Verilog)
+================================================================================
+
+This document describes how to run the ARM + UART C firmware simulation
+(tb_uart_c) and post-synthesis functional simulations in Xilinx Vivado XSim
+using command-line (CLI) mode on both Windows and Linux.
+
+--------------------------------------------------------------------------------
+1. PREREQUISITES & KEY CONCEPTS
+--------------------------------------------------------------------------------
+Tools:
+  - Xilinx Vivado (tested with Vivado 2025.1: vivado, xvlog, xelab, xsim)
+  - Python 3 (for converting uart.bin -> uart_program.hex)
+  - Keil ARM Compiler 5 (armcc, armlink, fromelf) to compile sim/firmware/uart.c
+    (Default Windows path: C:\Keil_v5\ARM\ARMCC\bin)
+
+Environment Setup:
+  - Windows (PowerShell):
+      $VivadoBin = 'C:\Xilinx\2025.1\Vivado\bin'
+      (Or add C:\Xilinx\2025.1\Vivado\bin to PATH)
+  - Linux (Bash):
+      source /tools/Xilinx/Vivado/2025.1/settings64.sh
+      (Adjust path to match your Vivado installation directory)
+
+Important Notes:
+  1) Working Directory & ROM Preload:
+     tb/instruction_memory.v loads "uart_program.hex" from the current working
+     directory using $readmemb. Ensure uart_program.hex is present in the
+     directory where you invoke xsim.
+  2) Pre-Synthesis vs. Post-Synthesis:
+     - Pre-Synthesis (Behavioral RTL): Compiles all rtl/*.v files directly.
+       tb_uart_c instantiates arm_core #(.ARM_COMPATIBLE(1)) and holds reset
+       for 31 ns.
+     - Post-Synthesis (Functional Netlist): Defines -d POST_SYNTH.
+       tb_uart_c instantiates arm_core without parameters (since ARM_COMPATIBLE=1
+       and IRQ_SUPPORT=1 are baked into arm_core_funcsim.v during synthesis),
+       links work.glbl and -L unisims_ver, and holds reset for 201 ns to clear
+       the Xilinx Global Set/Reset (GSR) pulse.
+
+--------------------------------------------------------------------------------
+2. STEP 1: BUILD THE UART C FIRMWARE (uart_program.hex)
+--------------------------------------------------------------------------------
+Compiles sim/firmware/uart.c (ARMv4T) with Keil ARMCC and converts uart.bin
+into 32-bit binary-text words (uart_program.hex) for $readmemb.
+
+[Windows - PowerShell]
+  $root  = 'F:\ARM_EXP\Pipelined-ARM-Processor-Verilog'
+  $arm   = 'C:\Keil_v5\ARM\ARMCC\bin'
+  $build = Join-Path $root 'sim\build\uart'
+  New-Item -ItemType Directory -Force $build | Out-Null
+
+  Push-Location $build
+  & "$arm\armcc.exe" --cpu 4T --arm -O2 -c (Join-Path $root 'sim\firmware\uart.c') -o uart.o
+  & "$arm\armlink.exe" --scatter (Join-Path $root 'sim\firmware\uart.sct') --entry uart_start --map --list uart.map uart.o -o uart.axf
+  & "$arm\fromelf.exe" --bin --output uart.bin uart.axf
+  python -c "from pathlib import Path; le='little'; img=Path('uart.bin').read_bytes(); Path('uart_program.hex').write_text('\n'.join(f'{int.from_bytes(img[i:i+4], le):032b}' for i in range(0, len(img), 4))+'\n')"
+  Pop-Location
+
+  (Alternative: run "python sim\run_uart.py --simulator questa" which also
+   generates sim\build\uart\uart_program.hex.)
+
+[Linux - Bash]
+  If using ARMCC under Linux/Wine or copying uart_program.hex built on Windows,
+  place uart_program.hex in sim/build/uart/uart_program.hex. If armcc/armlink/
+  fromelf are available in PATH:
+    ROOT="$(pwd)"
+    mkdir -p "$ROOT/sim/build/uart" && cd "$ROOT/sim/build/uart"
+    armcc --cpu 4T --arm -O2 -c "$ROOT/sim/firmware/uart.c" -o uart.o
+    armlink --scatter "$ROOT/sim/firmware/uart.sct" --entry uart_start --map --list uart.map uart.o -o uart.axf
+    fromelf --bin --output uart.bin uart.axf
+    python3 -c 'from pathlib import Path; le="little"; img=Path("uart.bin").read_bytes(); Path("uart_program.hex").write_text("\n".join(f"{int.from_bytes(img[i:i+4], le):032b}" for i in range(0, len(img), 4))+"\n")'
+
+--------------------------------------------------------------------------------
+3. STEP 2: VIVADO PRE-SYNTHESIS (BEHAVIORAL RTL) SIMULATION (CLI)
+--------------------------------------------------------------------------------
+
+[Windows - PowerShell]
+  $root      = 'F:\ARM_EXP\Pipelined-ARM-Processor-Verilog'
+  $vivadoBin = 'C:\Xilinx\2025.1\Vivado\bin'
+  $preSim    = Join-Path $root 'sim\build\pre_synth'
+  New-Item -ItemType Directory -Force $preSim | Out-Null
+  Copy-Item (Join-Path $root 'sim\build\uart\uart_program.hex') (Join-Path $preSim 'uart_program.hex') -Force
+
+  $rtlFiles = Get-ChildItem (Join-Path $root 'rtl\*.v') | ForEach-Object { $_.FullName }
+  $tbFiles  = @(
+      (Join-Path $root 'tb\instruction_memory.v'),
+      (Join-Path $root 'tb\tb_uart_c.v')
+  )
+
+  Push-Location $preSim
+  & (Join-Path $vivadoBin 'xvlog.bat') @($rtlFiles + $tbFiles)
+  & (Join-Path $vivadoBin 'xelab.bat') work.tb_uart_c -s uart_pre
+  & (Join-Path $vivadoBin 'xsim.bat') uart_pre -runall -log uart_pre.log
+  Pop-Location
+
+[Linux - Bash]
+  ROOT="$(pwd)"
+  PRE_SIM="$ROOT/sim/build/pre_synth"
+  mkdir -p "$PRE_SIM"
+  cp "$ROOT/sim/build/uart/uart_program.hex" "$PRE_SIM/uart_program.hex"
+
+  cd "$PRE_SIM"
+  xvlog "$ROOT"/rtl/*.v "$ROOT/tb/instruction_memory.v" "$ROOT/tb/tb_uart_c.v"
+  xelab work.tb_uart_c -s uart_pre
+  xsim uart_pre -runall -log uart_pre.log
+
+Expected Pre-Synthesis Output (verified in Vivado Simulator v2025.1):
+  UART TX: OK
+  PASS: ARM C firmware transmitted OK\n, including busy polling
+  $finish called at time : 5135 ns : File ".../tb/tb_uart_c.v" Line 108
+
+(Optional: Add "-debug typical" to xelab if you want to record a .wdb waveform
+ file for viewing in Vivado GUI.)
+
+(Optional: To run the legacy 47-instruction benchmark tb_arm in Vivado batch
+ mode, run from sim/:
+   Windows: & "$vivadoBin\vivado.bat" -mode batch -source run_vivado.tcl
+   Linux:   vivado -mode batch -source run_vivado.tcl)
+
+--------------------------------------------------------------------------------
+4. STEP 3: VIVADO SYNTHESIS & POST-SYNTHESIS SIMULATION (CLI)
+--------------------------------------------------------------------------------
+Synthesizes arm_core for Artix-7 (xc7a100tcsg324-1) with ARM_COMPATIBLE=1 and
+IRQ_SUPPORT=1 at 50 MHz, exports the functional Verilog netlist
+(arm_core_funcsim.v), and simulates tb_uart_c + post-synth IRQ tests.
+
+[Windows - PowerShell (Automated Script)]
+  Set-Location 'F:\ARM_EXP\Pipelined-ARM-Processor-Verilog'
+  powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\sim\run_post_synth.ps1
+
+[Windows - PowerShell (Manual Step-by-Step CLI)]
+  $root      = 'F:\ARM_EXP\Pipelined-ARM-Processor-Verilog'
+  $vivadoBin = 'C:\Xilinx\2025.1\Vivado\bin'
+  $synthDir  = Join-Path $root 'sim\build\synth'
+  $postSim   = Join-Path $root 'sim\build\post_synth'
+  New-Item -ItemType Directory -Force $synthDir, $postSim | Out-Null
+
+  # 1) Synthesize arm_core & export functional netlist
+  Push-Location $synthDir
+  & (Join-Path $vivadoBin 'vivado.bat') -mode batch -notrace -source (Join-Path $root 'sim\run_synth.tcl') -log vivado.log -journal vivado.jou
+  & (Join-Path $vivadoBin 'vivado.bat') -mode batch -notrace -source (Join-Path $root 'sim\write_post_synth.tcl') -log netlist_export.log -journal netlist_export.jou
+  Pop-Location
+
+  # 2) Copy firmware hex and compile post-synth netlist + testbenches
+  Copy-Item (Join-Path $root 'sim\build\uart\uart_program.hex') (Join-Path $postSim 'uart_program.hex') -Force
+  Push-Location $postSim
+  & (Join-Path $vivadoBin 'xvlog.bat') -d POST_SYNTH `
+      (Join-Path $synthDir 'arm_core_funcsim.v') `
+      (Join-Path $root 'rtl\sram_model.v') `
+      (Join-Path $root 'rtl\uart_mmio.v') `
+      (Join-Path $root 'rtl\irq_controller.v') `
+      (Join-Path $root 'tb\instruction_memory.v') `
+      (Join-Path $root 'tb\tb_uart_c.v') `
+      (Join-Path $root 'tb\tb_irq_post_synth.v')
+
+  # 3) Elaborate & run UART post-synth test
+  & (Join-Path $vivadoBin 'xelab.bat') work.tb_uart_c work.glbl -L unisims_ver -s uart_post
+  & (Join-Path $vivadoBin 'xsim.bat') uart_post -runall -log uart_post.log
+
+  # 4) Elaborate & run IRQ post-synth tests (forwarding & no-forwarding)
+  & (Join-Path $vivadoBin 'xelab.bat') work.tb_irq_post_synth_forwarding work.glbl -L unisims_ver -s irq_forwarding
+  & (Join-Path $vivadoBin 'xsim.bat') irq_forwarding -runall -log irq_forwarding.log
+
+  & (Join-Path $vivadoBin 'xelab.bat') work.tb_irq_post_synth_no_forwarding work.glbl -L unisims_ver -s irq_no_forwarding
+  & (Join-Path $vivadoBin 'xsim.bat') irq_no_forwarding -runall -log irq_no_forwarding.log
+  Pop-Location
+
+[Linux - Bash (Manual Step-by-Step CLI)]
+  ROOT="$(pwd)"
+  SYNTH_DIR="$ROOT/sim/build/synth"
+  POST_SIM="$ROOT/sim/build/post_synth"
+  mkdir -p "$SYNTH_DIR" "$POST_SIM"
+
+  # 1) Synthesize arm_core & export functional netlist
+  cd "$SYNTH_DIR"
+  vivado -mode batch -notrace -source "$ROOT/sim/run_synth.tcl" -log vivado.log -journal vivado.jou
+  vivado -mode batch -notrace -source "$ROOT/sim/write_post_synth.tcl" -log netlist_export.log -journal netlist_export.jou
+
+  # 2) Copy firmware hex and compile post-synth netlist + testbenches
+  cp "$ROOT/sim/build/uart/uart_program.hex" "$POST_SIM/uart_program.hex"
+  cd "$POST_SIM"
+  xvlog -d POST_SYNTH \
+      "$SYNTH_DIR/arm_core_funcsim.v" \
+      "$ROOT/rtl/sram_model.v" \
+      "$ROOT/rtl/uart_mmio.v" \
+      "$ROOT/rtl/irq_controller.v" \
+      "$ROOT/tb/instruction_memory.v" \
+      "$ROOT/tb/tb_uart_c.v" \
+      "$ROOT/tb/tb_irq_post_synth.v"
+
+  # 3) Elaborate & run UART post-synth test
+  xelab work.tb_uart_c work.glbl -L unisims_ver -s uart_post
+  xsim uart_post -runall -log uart_post.log
+
+  # 4) Elaborate & run IRQ post-synth tests
+  xelab work.tb_irq_post_synth_forwarding work.glbl -L unisims_ver -s irq_forwarding
+  xsim irq_forwarding -runall -log irq_forwarding.log
+
+  xelab work.tb_irq_post_synth_no_forwarding work.glbl -L unisims_ver -s irq_no_forwarding
+  xsim irq_no_forwarding -runall -log irq_no_forwarding.log
+
+Expected Post-Synthesis Pass Messages:
+  - uart_post.log:         PASS: ARM C firmware transmitted OK\n, including busy polling
+  - irq_forwarding.log:    PASS: post-synthesis IRQ
+  - irq_no_forwarding.log: PASS: post-synthesis IRQ
+
+--------------------------------------------------------------------------------
+5. BUILD ARTIFACT LOCATIONS (GIT-IGNORED)
+--------------------------------------------------------------------------------
+  sim/build/uart/        - Keil build outputs (uart.o, uart.axf, uart.bin, uart_program.hex)
+  sim/build/pre_synth/   - Vivado pre-synthesis simulation logs and xsim.dir/
+  sim/build/synth/       - Vivado synthesis reports, arm_core_synth.dcp, arm_core_funcsim.v
+  sim/build/post_synth/  - Vivado post-synthesis simulation logs and xsim.dir/
+================================================================================
